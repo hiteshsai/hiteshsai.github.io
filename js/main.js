@@ -82,28 +82,31 @@ if ("IntersectionObserver" in window && revealElements.length > 0) {
   revealElements.forEach((element) => revealObserver.observe(element));
 }
 
-const sections = document.querySelectorAll("section[id]");
-if ("IntersectionObserver" in window && sections.length > 0) {
-  const sectionObserver = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) return;
-        const sectionId = entry.target.getAttribute("id");
-        navLinks.forEach((link) => {
-          const isCurrent = link.getAttribute("href") === `#${sectionId}`;
-          link.classList.toggle("is-active", isCurrent);
-          if (isCurrent) {
-            link.setAttribute("aria-current", "location");
-          } else {
-            link.removeAttribute("aria-current");
-          }
-        });
-      });
-    },
-    { threshold: 0, rootMargin: "-30% 0px -60% 0px" },
-  );
+const sections = Array.from(document.querySelectorAll("section[id]"));
+if (sections.length > 0) {
+  let activeSection;
+  const updateNavigation = () => {
+    // The short contact section cannot always scroll up to the reading line.
+    const atEnd = window.scrollY + window.innerHeight >= root.scrollHeight - 1;
+    const current = atEnd
+      ? sections.at(-1)
+      : sections.findLast((section) => section.getBoundingClientRect().top <= window.innerHeight * 0.3);
+    if (!current || current === activeSection) return;
+    activeSection = current;
+    navLinks.forEach((link) => {
+      const isCurrent = link.hash === `#${current.id}`;
+      link.classList.toggle("is-active", isCurrent);
+      if (isCurrent) {
+        link.setAttribute("aria-current", "location");
+      } else {
+        link.removeAttribute("aria-current");
+      }
+    });
+  };
 
-  sections.forEach((section) => sectionObserver.observe(section));
+  window.addEventListener("scroll", updateNavigation, { passive: true });
+  window.addEventListener("resize", updateNavigation);
+  updateNavigation();
 }
 
 if (yearElement) {
